@@ -1,0 +1,15 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "baseUrl": ".",
+    "paths": {
+      "@avp/core": ["packages/core/src/index.ts"],
+      "@avp/providers": ["packages/providers/src/index.ts"],
+      "@avp/agents": ["packages/agents/src/index.ts"],
+      "@avp/timeline": ["packages/timeline/src/index.ts"],
+      "@avp/renderer": ["packages/renderer/src/index.ts"],
+      "@avp/pipeline": ["packages/pipeline/src/index.ts"]
+    }
+  },
+  "include": ["packages/*/src/**/*", "apps/*/src/**/*", "scripts/**/*"]
+}

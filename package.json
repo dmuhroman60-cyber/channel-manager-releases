@@ -1,0 +1,24 @@
+{
+  "name": "ai-video-platform",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "generate": "tsx apps/cli/src/index.ts",
+    "assets:samples": "node scripts/generate-sample-assets.mjs",
+    "studio": "npm run studio -w @avp/renderer",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.2",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

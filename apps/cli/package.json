@@ -1,0 +1,8 @@
+{
+  "name": "@avp/cli",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "bin": { "avp": "./src/index.ts" },
+  "dependencies": { "@avp/core": "*", "@avp/pipeline": "*" }
+}
