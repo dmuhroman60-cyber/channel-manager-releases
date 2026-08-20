@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { EditorialStyleIdSchema } from '@avp/core';
 import { runPipeline } from '@avp/pipeline';
 import { parseArgs, USAGE } from './args.js';
+import { loadEnvFile } from './env.js';
 
 const REPO_ROOT = fileURLToPath(new URL('../../../', import.meta.url));
 
@@ -15,7 +16,7 @@ async function main(): Promise<void> {
     process.exit(args.help ? 0 : 1);
   }
 
-  loadDotEnv();
+  await loadEnvFile(join(REPO_ROOT, '.env'));
 
   const script = args.text ?? (await readFile(resolve(args.script!), 'utf8'));
   if (!script.trim()) throw new Error('The script is empty.');
@@ -44,15 +45,6 @@ async function main(): Promise<void> {
   process.stdout.write(`  scene plan: ${result.planPath}\n`);
   process.stdout.write(`  timeline:   ${result.timelinePath}\n`);
   if (result.outputPath) process.stdout.write(`  video:      ${result.outputPath}\n`);
-}
-
-/** Node can read a .env file natively; absence of one is not an error. */
-function loadDotEnv(): void {
-  try {
-    process.loadEnvFile(join(REPO_ROOT, '.env'));
-  } catch {
-    // no .env - offline fallbacks apply
-  }
 }
 
 main().catch((error: unknown) => {

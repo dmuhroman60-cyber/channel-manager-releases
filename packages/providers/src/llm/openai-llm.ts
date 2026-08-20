@@ -4,46 +4,89 @@ export interface OpenAiLlmOptions {
   apiKey: string;
   model?: string;
   baseUrl?: string;
+  /** Attempts in total, including the first. */
+  maxAttempts?: number;
+  /** Injection point for tests. */
+  fetchImpl?: typeof fetch;
+  onWarn?: (message: string) => void;
 }
+
+interface ChatResult {
+  content: string;
+  /** `length` means the model hit the output limit and the JSON is truncated. */
+  finishReason: string | null;
+}
+
+/** Enough for the model to fix itself; not enough to swamp the retry prompt. */
+const MAX_VALIDATION_ISSUES = 8;
 
 /**
  * Minimal OpenAI chat-completions adapter. We ask for a JSON object and rely on
- * the caller's zod schema as the real contract, retrying once with the validation
+ * the caller's zod schema as the real contract, retrying with the validation
  * error fed back to the model.
  */
 export class OpenAiLlmProvider implements LlmProvider {
   readonly name = 'openai';
+
   private readonly apiKey: string;
   private readonly model: string;
   private readonly baseUrl: string;
+  private readonly maxAttempts: number;
+  private readonly fetchImpl: typeof fetch;
+  private readonly onWarn: (message: string) => void;
 
   constructor(options: OpenAiLlmOptions) {
     this.apiKey = options.apiKey;
     this.model = options.model ?? 'gpt-4o-mini';
     this.baseUrl = (options.baseUrl ?? 'https://api.openai.com/v1').replace(/\/$/, '');
+    this.maxAttempts = options.maxAttempts ?? 3;
+    this.fetchImpl = options.fetchImpl ?? fetch;
+    this.onWarn = options.onWarn ?? (() => {});
   }
 
   async completeJson<T>(request: JsonCompletionRequest<T>): Promise<T> {
     let userMessage = request.user;
+    let lastError = 'unknown';
 
-    for (let attempt = 0; attempt < 2; attempt++) {
-      const raw = await this.chat(request.system, userMessage, request.temperature ?? 0.4);
-      const parsed = request.schema.safeParse(safeJsonParse(raw));
+    for (let attempt = 1; attempt <= this.maxAttempts; attempt++) {
+      const result = await this.chat(request.system, userMessage, request.temperature ?? 0.4);
+
+      // A truncated completion is not a malformed model response - it is an
+      // output-limit problem, and saying so saves a long debugging detour.
+      if (result.finishReason === 'length') {
+        throw new Error(
+          'OpenAI truncated the response at the output-token limit. The plan is too ' +
+            'large for this model: shorten the script, or raise the model\'s output limit.',
+        );
+      }
+
+      const json = tryParseJson(result.content);
+      if (!json.ok) {
+        // Malformed JSON is the most likely failure on a large plan, so it
+        // retries like any other - the previous version threw immediately.
+        lastError = json.error;
+        this.onWarn(`openai: ${json.error} (attempt ${attempt}/${this.maxAttempts})`);
+        userMessage = `${request.user}\n\nYour previous answer was not valid JSON: ${json.error}\nReturn a single valid JSON object and nothing else.`;
+        continue;
+      }
+
+      const parsed = request.schema.safeParse(json.value);
       if (parsed.success) return parsed.data;
 
-      if (attempt === 1) {
-        throw new Error(`OpenAI response failed schema validation: ${parsed.error.message}`);
-      }
+      lastError = summariseIssues(parsed.error);
+      this.onWarn(`openai: schema rejected the plan (attempt ${attempt}/${this.maxAttempts})`);
       userMessage =
         `${request.user}\n\nYour previous answer was rejected by the schema validator:\n` +
-        `${parsed.error.message}\n\nReturn corrected JSON only.`;
+        `${lastError}\n\nReturn corrected JSON only.`;
     }
 
-    throw new Error('unreachable');
+    throw new Error(
+      `OpenAI did not return a valid plan after ${this.maxAttempts} attempts. Last error: ${lastError}`,
+    );
   }
 
-  private async chat(system: string, user: string, temperature: number): Promise<string> {
-    const response = await fetch(`${this.baseUrl}/chat/completions`, {
+  private async chat(system: string, user: string, temperature: number): Promise<ChatResult> {
+    const response = await this.fetchImpl(`${this.baseUrl}/chat/completions`, {
       method: 'POST',
       headers: {
         'content-type': 'application/json',
@@ -60,24 +103,50 @@ export class OpenAiLlmProvider implements LlmProvider {
       }),
     });
 
+    if (response.status === 401 || response.status === 403) {
+      throw new Error(`OpenAI rejected the API key (${response.status}). Check OPENAI_API_KEY.`);
+    }
+
     if (!response.ok) {
       throw new Error(`OpenAI request failed (${response.status}): ${await response.text()}`);
     }
 
     const body = (await response.json()) as {
-      choices?: Array<{ message?: { content?: string } }>;
+      choices?: Array<{ message?: { content?: string }; finish_reason?: string }>;
     };
-    const content = body.choices?.[0]?.message?.content;
-    if (!content) throw new Error('OpenAI returned an empty completion');
-    return content;
+
+    const choice = body.choices?.[0];
+    if (!choice?.message?.content) throw new Error('OpenAI returned an empty completion');
+
+    return { content: choice.message.content, finishReason: choice.finish_reason ?? null };
   }
 }
 
-function safeJsonParse(raw: string): unknown {
-  const trimmed = raw.trim().replace(/^```(?:json)?/i, '').replace(/```$/, '');
+type ParseResult = { ok: true; value: unknown } | { ok: false; error: string };
+
+function tryParseJson(raw: string): ParseResult {
+  const trimmed = raw
+    .trim()
+    .replace(/^```(?:json)?/i, '')
+    .replace(/```$/, '')
+    .trim();
+
   try {
-    return JSON.parse(trimmed);
-  } catch {
-    throw new Error(`OpenAI did not return valid JSON: ${raw.slice(0, 200)}`);
+    return { ok: true, value: JSON.parse(trimmed) };
+  } catch (error) {
+    return { ok: false, error: (error as Error).message };
   }
+}
+
+/**
+ * A rejected plan can produce hundreds of zod issues. Feeding all of them back
+ * costs more tokens than the plan itself and buries the fixable ones.
+ */
+function summariseIssues(error: { issues: Array<{ path: PropertyKey[]; message: string }> }): string {
+  const shown = error.issues
+    .slice(0, MAX_VALIDATION_ISSUES)
+    .map((issue) => `${issue.path.join('.') || '(root)'}: ${issue.message}`);
+
+  const hidden = error.issues.length - shown.length;
+  return hidden > 0 ? `${shown.join('\n')}\n...and ${hidden} more` : shown.join('\n');
 }

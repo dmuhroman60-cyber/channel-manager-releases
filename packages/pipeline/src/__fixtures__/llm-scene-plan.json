@@ -1,0 +1,730 @@
+{
+  "version": 1,
+  "title": "The Machine That Emptied the Countryside",
+  "style": "historical",
+  "scenes": [
+    {
+      "id": "scene_001",
+      "narration": "In 1892, a blacksmith in Iowa bolted a gasoline engine onto a grain thresher and changed farming forever.",
+      "estimatedDuration": 6.9,
+      "visual": {
+        "type": "stock_video",
+        "query": "blacksmith forge hammering iron"
+      },
+      "animation": {
+        "type": "push_in",
+        "intensity": 0.08,
+        "easing": "ease_out"
+      },
+      "transition": {
+        "type": "crossfade",
+        "duration": 0.5
+      },
+      "emphasis": [
+        "blacksmith",
+        "gasoline",
+        "forever"
+      ],
+      "segments": [
+        {
+          "start": 0,
+          "duration": 2.6,
+          "motion": {
+            "type": "push_in",
+            "intensity": 0.06,
+            "easing": "ease_out"
+          },
+          "layout": "blur_background",
+          "graphic": {
+            "type": "title_card",
+            "title": "The Machine That Emptied the Countryside",
+            "kicker": "1892"
+          },
+          "treatment": {
+            "vignette": 0.2
+          }
+        },
+        {
+          "start": 2.6,
+          "duration": 2.4,
+          "motion": {
+            "type": "parallax",
+            "intensity": 0.1,
+            "easing": "ease_out"
+          },
+          "layout": "full",
+          "visual": {
+            "type": "stock_image",
+            "query": "antique grain thresher farm 1890s"
+          }
+        },
+        {
+          "start": 5.0,
+          "duration": 2.0,
+          "motion": {
+            "type": "drift",
+            "intensity": 0.04,
+            "easing": "ease_out"
+          },
+          "layout": "blur_background",
+          "graphic": {
+            "type": "location",
+            "place": "Iowa",
+            "region": "United States",
+            "xPercent": 44,
+            "yPercent": 42
+          }
+        }
+      ],
+      "overlays": []
+    },
+    {
+      "id": "scene_002",
+      "narration": "Before that machine, a single family could work perhaps forty acres. Horses set the limit.",
+      "estimatedDuration": 5.8,
+      "visual": {
+        "type": "stock_image",
+        "query": "horse drawn plough wheat field"
+      },
+      "animation": {
+        "type": "push_in",
+        "intensity": 0.08,
+        "easing": "ease_out"
+      },
+      "transition": {
+        "type": "fade_to_black",
+        "duration": 0.7
+      },
+      "emphasis": [
+        "machine",
+        "family",
+        "limit"
+      ],
+      "segments": [
+        {
+          "start": 0,
+          "duration": 2.4,
+          "motion": {
+            "type": "push_in",
+            "intensity": 0.08,
+            "easing": "ease_out"
+          },
+          "layout": "full"
+        },
+        {
+          "start": 2.4,
+          "duration": 2.2,
+          "motion": {
+            "type": "pan_right",
+            "intensity": 0.09,
+            "easing": "ease_out"
+          },
+          "layout": "full",
+          "visual": {
+            "type": "stock_image",
+            "query": "draft horses harness field"
+          }
+        },
+        {
+          "start": 4.6,
+          "duration": 1.6,
+          "motion": {
+            "type": "drift",
+            "intensity": 0.04,
+            "easing": "ease_out"
+          },
+          "layout": "blur_background",
+          "graphic": {
+            "type": "statistic",
+            "value": "40",
+            "label": "acres",
+            "sublabel": "what one family could work"
+          }
+        }
+      ],
+      "overlays": []
+    },
+    {
+      "id": "scene_003",
+      "narration": "They needed feeding, resting, and a third of the harvest went straight back into keeping them alive through winter.",
+      "estimatedDuration": 7.3,
+      "visual": {
+        "type": "stock_video",
+        "query": "horses feeding barn winter"
+      },
+      "animation": {
+        "type": "push_in",
+        "intensity": 0.08,
+        "easing": "ease_out"
+      },
+      "transition": {
+        "type": "crossfade",
+        "duration": 0.5
+      },
+      "emphasis": [
+        "feeding",
+        "harvest",
+        "winter"
+      ],
+      "segments": [
+        {
+          "start": 0,
+          "duration": 2.8,
+          "motion": {
+            "type": "push_in",
+            "intensity": 0.08,
+            "easing": "ease_out"
+          },
+          "layout": "full"
+        },
+        {
+          "start": 2.8,
+          "duration": 2.4,
+          "motion": {
+            "type": "punch_in",
+            "intensity": 0.16,
+            "easing": "spring"
+          },
+          "layout": "full"
+        },
+        {
+          "start": 5.2,
+          "duration": 2.2,
+          "motion": {
+            "type": "drift",
+            "intensity": 0.04,
+            "easing": "ease_out"
+          },
+          "layout": "blur_background",
+          "graphic": {
+            "type": "progress_bar",
+            "label": "a third",
+            "value": 0.33,
+            "caption": "of the harvest fed the horses"
+          }
+        }
+      ],
+      "overlays": []
+    },
+    {
+      "id": "scene_004",
+      "narration": "The tractor removed that ceiling. Output climbed from forty acres to four hundred acres inside two generations.",
+      "estimatedDuration": 6.5,
+      "visual": {
+        "type": "stock_video",
+        "query": "vintage tractor ploughing field"
+      },
+      "animation": {
+        "type": "push_in",
+        "intensity": 0.08,
+        "easing": "ease_out"
+      },
+      "transition": {
+        "type": "crossfade",
+        "duration": 0.5
+      },
+      "emphasis": [
+        "tractor",
+        "ceiling",
+        "generations"
+      ],
+      "segments": [
+        {
+          "start": 0,
+          "duration": 2.2,
+          "motion": {
+            "type": "punch_in",
+            "intensity": 0.16,
+            "easing": "spring"
+          },
+          "layout": "full"
+        },
+        {
+          "start": 2.2,
+          "duration": 2.0,
+          "motion": {
+            "type": "pan_left",
+            "intensity": 0.09,
+            "easing": "ease_out"
+          },
+          "layout": "full",
+          "visual": {
+            "type": "stock_image",
+            "query": "wheat field horizon aerial"
+          }
+        },
+        {
+          "start": 4.2,
+          "duration": 2.4,
+          "motion": {
+            "type": "drift",
+            "intensity": 0.04,
+            "easing": "ease_out"
+          },
+          "layout": "split_screen",
+          "secondaryVisual": {
+            "type": "stock_image",
+            "query": "large modern farm aerial"
+          },
+          "graphic": {
+            "type": "comparison",
+            "left": {
+              "value": "40",
+              "label": "acres in 1890"
+            },
+            "right": {
+              "value": "400",
+              "label": "acres by 1950"
+            },
+            "caption": "two generations apart"
+          }
+        }
+      ],
+      "overlays": []
+    },
+    {
+      "id": "scene_005",
+      "narration": "By 1950, one farmer could handle four hundred acres alone, and the American countryside began to empty out.",
+      "estimatedDuration": 6.9,
+      "visual": {
+        "type": "stock_video",
+        "query": "empty rural road abandoned farmhouse"
+      },
+      "animation": {
+        "type": "push_in",
+        "intensity": 0.08,
+        "easing": "ease_out"
+      },
+      "transition": {
+        "type": "crossfade",
+        "duration": 0.5
+      },
+      "emphasis": [
+        "farmer",
+        "countryside",
+        "empty"
+      ],
+      "segments": [
+        {
+          "start": 0,
+          "duration": 2.6,
+          "motion": {
+            "type": "push_in",
+            "intensity": 0.08,
+            "easing": "ease_out"
+          },
+          "layout": "full"
+        },
+        {
+          "start": 2.6,
+          "duration": 2.2,
+          "motion": {
+            "type": "parallax",
+            "intensity": 0.1,
+            "easing": "ease_out"
+          },
+          "layout": "full",
+          "visual": {
+            "type": "stock_image",
+            "query": "deserted main street small town"
+          }
+        },
+        {
+          "start": 4.8,
+          "duration": 2.2,
+          "motion": {
+            "type": "drift",
+            "intensity": 0.04,
+            "easing": "ease_out"
+          },
+          "layout": "blur_background",
+          "graphic": {
+            "type": "timeline",
+            "events": [
+              {
+                "label": "1892",
+                "caption": "first engine"
+              },
+              {
+                "label": "1950",
+                "caption": "400 acres alone"
+              },
+              {
+                "label": "today",
+                "caption": "self-steering"
+              }
+            ],
+            "activeIndex": 1
+          }
+        }
+      ],
+      "overlays": []
+    },
+    {
+      "id": "scene_006",
+      "narration": "In 1900, roughly 40 percent of the workforce lived on a farm. Today it is under two percent.",
+      "estimatedDuration": 6.9,
+      "visual": {
+        "type": "stock_image",
+        "query": "crowded farm workers harvest 1900"
+      },
+      "animation": {
+        "type": "push_in",
+        "intensity": 0.08,
+        "easing": "ease_out"
+      },
+      "transition": {
+        "type": "crossfade",
+        "duration": 0.5
+      },
+      "emphasis": [
+        "percent",
+        "workforce",
+        "today"
+      ],
+      "segments": [
+        {
+          "start": 0,
+          "duration": 2.6,
+          "motion": {
+            "type": "push_in",
+            "intensity": 0.08,
+            "easing": "ease_out"
+          },
+          "layout": "full"
+        },
+        {
+          "start": 2.6,
+          "duration": 2.4,
+          "motion": {
+            "type": "drift",
+            "intensity": 0.04,
+            "easing": "ease_out"
+          },
+          "layout": "blur_background",
+          "graphic": {
+            "type": "progress_bar",
+            "label": "40%",
+            "value": 0.4,
+            "caption": "of the workforce lived on a farm in 1900"
+          }
+        },
+        {
+          "start": 5.0,
+          "duration": 1.8,
+          "motion": {
+            "type": "pull_out",
+            "intensity": 0.1,
+            "easing": "ease_out"
+          },
+          "layout": "full",
+          "visual": {
+            "type": "stock_video",
+            "query": "modern combine harvester empty field"
+          }
+        }
+      ],
+      "overlays": []
+    },
+    {
+      "id": "scene_007",
+      "narration": "What replaced those workers was not just an engine.",
+      "estimatedDuration": 3.5,
+      "visual": {
+        "type": "stock_video",
+        "query": "factory assembly line machinery"
+      },
+      "animation": {
+        "type": "push_in",
+        "intensity": 0.08,
+        "easing": "ease_out"
+      },
+      "transition": {
+        "type": "none",
+        "duration": 0
+      },
+      "emphasis": [
+        "replaced",
+        "workers",
+        "engine"
+      ],
+      "segments": [
+        {
+          "start": 0,
+          "duration": 1.8,
+          "motion": {
+            "type": "punch_in",
+            "intensity": 0.16,
+            "easing": "spring"
+          },
+          "layout": "full"
+        },
+        {
+          "start": 1.8,
+          "duration": 2.0,
+          "motion": {
+            "type": "drift",
+            "intensity": 0.04,
+            "easing": "ease_out"
+          },
+          "layout": "blur_background",
+          "graphic": {
+            "type": "kinetic_text",
+            "text": "not just an engine",
+            "emphasis": [
+              "engine"
+            ]
+          }
+        }
+      ],
+      "overlays": []
+    },
+    {
+      "id": "scene_008",
+      "narration": "It was a whole system: standardised parts, cheap fuel, and credit that let an ordinary family borrow against next year's harvest.",
+      "estimatedDuration": 8.1,
+      "visual": {
+        "type": "stock_image",
+        "query": "standardised tractor spare parts shelf"
+      },
+      "animation": {
+        "type": "push_in",
+        "intensity": 0.08,
+        "easing": "ease_out"
+      },
+      "transition": {
+        "type": "crossfade",
+        "duration": 0.5
+      },
+      "emphasis": [
+        "standardised",
+        "credit",
+        "harvest"
+      ],
+      "segments": [
+        {
+          "start": 0,
+          "duration": 3.0,
+          "motion": {
+            "type": "push_in",
+            "intensity": 0.08,
+            "easing": "ease_out"
+          },
+          "layout": "full"
+        },
+        {
+          "start": 3.0,
+          "duration": 2.6,
+          "motion": {
+            "type": "reframe",
+            "intensity": 0.12,
+            "easing": "ease_out"
+          },
+          "layout": "full"
+        },
+        {
+          "start": 5.6,
+          "duration": 2.6,
+          "motion": {
+            "type": "drift",
+            "intensity": 0.04,
+            "easing": "ease_out"
+          },
+          "layout": "blur_background",
+          "graphic": {
+            "type": "callout",
+            "text": "standardised parts",
+            "shape": "circle",
+            "xPercent": 38,
+            "yPercent": 46
+          }
+        }
+      ],
+      "overlays": []
+    },
+    {
+      "id": "scene_009",
+      "narration": "Every part of that system had to arrive at once. A tractor without spare parts is scrap metal by the second season.",
+      "estimatedDuration": 8.5,
+      "visual": {
+        "type": "stock_video",
+        "query": "rusted abandoned tractor field"
+      },
+      "animation": {
+        "type": "push_in",
+        "intensity": 0.08,
+        "easing": "ease_out"
+      },
+      "transition": {
+        "type": "crossfade",
+        "duration": 0.5
+      },
+      "emphasis": [
+        "system",
+        "spare",
+        "season"
+      ],
+      "segments": [
+        {
+          "start": 0,
+          "duration": 2.8,
+          "motion": {
+            "type": "push_in",
+            "intensity": 0.08,
+            "easing": "ease_out"
+          },
+          "layout": "full"
+        },
+        {
+          "start": 2.8,
+          "duration": 2.6,
+          "motion": {
+            "type": "pan_right",
+            "intensity": 0.09,
+            "easing": "ease_out"
+          },
+          "layout": "full",
+          "visual": {
+            "type": "stock_image",
+            "query": "scrap metal yard rust"
+          }
+        },
+        {
+          "start": 5.4,
+          "duration": 2.6,
+          "motion": {
+            "type": "punch_in",
+            "intensity": 0.16,
+            "easing": "spring"
+          },
+          "layout": "full"
+        }
+      ],
+      "overlays": []
+    },
+    {
+      "id": "scene_010",
+      "narration": "That system is still running today. The machines are larger, the margins thinner, and the labour almost invisible.",
+      "estimatedDuration": 6.9,
+      "visual": {
+        "type": "stock_video",
+        "query": "giant modern tractor gps field"
+      },
+      "animation": {
+        "type": "push_in",
+        "intensity": 0.08,
+        "easing": "ease_out"
+      },
+      "transition": {
+        "type": "crossfade",
+        "duration": 0.5
+      },
+      "emphasis": [
+        "machines",
+        "margins",
+        "invisible"
+      ],
+      "segments": [
+        {
+          "start": 0,
+          "duration": 2.6,
+          "motion": {
+            "type": "push_in",
+            "intensity": 0.08,
+            "easing": "ease_out"
+          },
+          "layout": "full"
+        },
+        {
+          "start": 2.6,
+          "duration": 3.2,
+          "motion": {
+            "type": "drift",
+            "intensity": 0.05,
+            "easing": "ease_out"
+          },
+          "layout": "picture_in_picture",
+          "secondaryVisual": {
+            "type": "stock_image",
+            "query": "empty farmhouse porch"
+          }
+        }
+      ],
+      "overlays": []
+    },
+    {
+      "id": "scene_011",
+      "narration": "And it is about to be rewritten again, this time by machines that steer themselves, decide when to plant, and never ask for a wage.",
+      "estimatedDuration": 9.6,
+      "visual": {
+        "type": "stock_video",
+        "query": "autonomous tractor driving itself dusk"
+      },
+      "animation": {
+        "type": "push_in",
+        "intensity": 0.08,
+        "easing": "ease_out"
+      },
+      "transition": {
+        "type": "fade_to_black",
+        "duration": 0.8
+      },
+      "emphasis": [
+        "rewritten",
+        "machines",
+        "wage"
+      ],
+      "segments": [
+        {
+          "start": 0,
+          "duration": 3.0,
+          "motion": {
+            "type": "push_in",
+            "intensity": 0.07,
+            "easing": "ease_out"
+          },
+          "layout": "full"
+        },
+        {
+          "start": 3.0,
+          "duration": 2.6,
+          "motion": {
+            "type": "parallax",
+            "intensity": 0.1,
+            "easing": "ease_out"
+          },
+          "layout": "full",
+          "visual": {
+            "type": "stock_image",
+            "query": "satellite guidance agriculture technology"
+          }
+        },
+        {
+          "start": 5.6,
+          "duration": 2.4,
+          "motion": {
+            "type": "drift",
+            "intensity": 0.04,
+            "easing": "ease_out"
+          },
+          "layout": "blur_background",
+          "graphic": {
+            "type": "section_card",
+            "title": "Again"
+          }
+        },
+        {
+          "start": 8.0,
+          "duration": 1.8,
+          "motion": {
+            "type": "pull_out",
+            "intensity": 0.12,
+            "easing": "ease_out"
+          },
+          "layout": "full"
+        }
+      ],
+      "overlays": []
+    }
+  ]
+}

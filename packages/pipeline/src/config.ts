@@ -38,7 +38,10 @@ export function readConfig(env: NodeJS.ProcessEnv, assetLibraryDir: string): Pip
  * Missing credentials degrade to an offline stand-in rather than failing, so the
  * pipeline is always runnable end to end.
  */
-export function createDirector(env: NodeJS.ProcessEnv): DirectorAgent {
+export function createDirector(
+  env: NodeJS.ProcessEnv,
+  onWarn?: (message: string) => void,
+): DirectorAgent {
   if (!env.OPENAI_API_KEY) return new HeuristicDirectorAgent();
 
   return new LlmDirectorAgent(
@@ -46,7 +49,9 @@ export function createDirector(env: NodeJS.ProcessEnv): DirectorAgent {
       apiKey: env.OPENAI_API_KEY,
       ...(env.OPENAI_MODEL ? { model: env.OPENAI_MODEL } : {}),
       ...(env.OPENAI_BASE_URL ? { baseUrl: env.OPENAI_BASE_URL } : {}),
+      ...(onWarn ? { onWarn } : {}),
     }),
+    { ...(onWarn ? { onWarn } : {}) },
   );
 }
 

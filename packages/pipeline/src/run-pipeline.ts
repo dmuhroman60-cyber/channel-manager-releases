@@ -59,7 +59,7 @@ export async function runPipeline(options: RunPipelineOptions): Promise<RunPipel
   const assets = createAssetStore(publicDir);
 
   // 1. Director Agent: script -> scene plan
-  const director = createDirector(env);
+  const director = createDirector(env, (message) => log(`      warning: ${message}`));
   log(`[1/5] planning scenes with ${director.name}`);
   const plan = await director.plan({
     script: options.script,

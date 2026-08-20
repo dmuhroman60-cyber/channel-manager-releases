@@ -11,7 +11,7 @@
     "generate": "tsx apps/cli/src/index.ts",
     "assets:samples": "node scripts/generate-sample-assets.mjs",
     "studio": "npm run studio -w @avp/renderer",
-    "test": "node --import tsx --test \"packages/*/src/**/*.test.ts\"",
+    "test": "node --import tsx --test \"packages/*/src/**/*.test.ts\" \"apps/*/src/**/*.test.ts\"",
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "devDependencies": {
