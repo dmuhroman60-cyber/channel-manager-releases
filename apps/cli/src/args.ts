@@ -5,17 +5,21 @@ export interface CliArgs {
   title?: string;
   duration?: number;
   dryRun: boolean;
+  subtitles: boolean;
   help: boolean;
 }
 
 export function parseArgs(argv: string[]): CliArgs {
-  const args: CliArgs = { dryRun: false, help: false };
+  const args: CliArgs = { dryRun: false, subtitles: true, help: false };
 
   for (let i = 0; i < argv.length; i++) {
     const token = argv[i]!;
     switch (token) {
       case '--dry-run':
         args.dryRun = true;
+        break;
+      case '--no-subtitles':
+        args.subtitles = false;
         break;
       case '-h':
       case '--help':
@@ -55,5 +59,6 @@ Options:
   --title <string>   Override the video title
   --duration <sec>   Soft target length, passed to the Director Agent
   --dry-run          Plan, narrate and compile the timeline, but do not render
+  --no-subtitles     Do not generate or burn in subtitles
   -h, --help         Show this message
 `;

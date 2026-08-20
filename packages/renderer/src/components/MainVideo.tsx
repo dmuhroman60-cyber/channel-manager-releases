@@ -3,6 +3,7 @@ import { AbsoluteFill, Audio, Sequence } from 'remotion';
 import type { Timeline } from '@avp/core';
 import { resolveSrc } from '../util.js';
 import { SceneView } from './SceneView.js';
+import { SubtitleTrack } from './Subtitles.js';
 
 export type MainVideoProps = {
   timeline: Timeline;
@@ -32,6 +33,8 @@ export const MainVideo: React.FC<MainVideoProps> = ({ timeline }) => {
           </Sequence>
         );
       })}
+
+      {timeline.subtitles ? <SubtitleTrack subtitles={timeline.subtitles} /> : null}
 
       {timeline.audio.map((clip, index) => (
         <Sequence

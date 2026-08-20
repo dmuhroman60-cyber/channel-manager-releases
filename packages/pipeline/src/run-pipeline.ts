@@ -23,6 +23,8 @@ export interface RunPipelineOptions {
   outputPath: string;
   /** Stop after the timeline is written - no browser, no render. */
   dryRun?: boolean;
+  /** Subtitles are burned in by default. */
+  subtitles?: boolean;
   env?: NodeJS.ProcessEnv;
   log?: (message: string) => void;
 }
@@ -67,13 +69,14 @@ export async function runPipeline(options: RunPipelineOptions): Promise<RunPipel
   log(`      ${plan.scenes.length} scenes: "${plan.title}"`);
 
   // 2. Voice Agent: narration audio (its measured length drives all timing)
-  const tts = createTts(env);
+  const tts = createTts(env, (message) => log(`      warning: ${message}`));
   log(`[2/5] synthesizing narration with ${tts.name}`);
   const narration = await new VoiceAgent(tts, assets).narrate(plan, config.voiceId);
 
   // 3. Visual Agent: query -> concrete asset
-  log('[3/5] resolving visuals');
-  const visuals = await new VisualAgent(createVisualProviders(config), assets).resolve(plan);
+  const visualProviders = createVisualProviders(config, (message) => log(`      warning: ${message}`));
+  log(`[3/5] resolving visuals via ${visualProviders.map((p) => p.name).join(' -> ')}`);
+  const visuals = await new VisualAgent(visualProviders, assets).resolve(plan);
   for (const entry of visuals) {
     log(`      ${entry.sceneId}: ${entry.visual.kind} via ${entry.providerName}`);
   }
@@ -84,12 +87,18 @@ export async function runPipeline(options: RunPipelineOptions): Promise<RunPipel
     plan,
     narration,
     visuals,
-    options: { fps: config.fps, width: config.width, height: config.height },
+    options: {
+      fps: config.fps,
+      width: config.width,
+      height: config.height,
+      subtitles: { enabled: options.subtitles !== false },
+    },
   });
   const timelinePath = join(jobDir, 'timeline.json');
   await writeFile(timelinePath, JSON.stringify(timeline, null, 2));
   log(
     `      ${timeline.scenes.length} scenes, ` +
+      `${timeline.subtitles?.cues.length ?? 0} subtitle cues, ` +
       `${formatTimecode(timeline.durationInFrames / timeline.fps)} total`,
   );
 

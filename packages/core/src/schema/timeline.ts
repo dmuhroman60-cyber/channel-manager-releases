@@ -18,6 +18,8 @@ export const TimelineVisualSchema = z.object({
   kind: VisualKindSchema,
   src: z.string().optional(),
   fit: z.enum(['cover', 'contain']).default('cover'),
+  /** Length of the source clip. When shorter than the scene, the video loops. */
+  sourceDurationSec: z.number().positive().optional(),
   /** Rendered headline, used by `text_card`. */
   text: z.string().optional(),
   /** Two hex colours for the generated background gradient. */
@@ -54,6 +56,52 @@ export const TimelineSceneSchema = z.object({
 });
 export type TimelineScene = z.infer<typeof TimelineSceneSchema>;
 
+
+/**
+ * Subtitle styling lives in the timeline rather than in the React components, so
+ * restyling is a data change - and later a per-video or per-channel preset -
+ * instead of a code change. Sizes are percentages of the composition height so
+ * they hold at any resolution.
+ */
+export const SubtitleStyleSchema = z.object({
+  fontFamily: z.string().default('Inter, Helvetica, Arial, sans-serif'),
+  /** Percent of composition height. 4.6% is ~50px at 1080p. */
+  fontSizePercent: z.number().positive().default(4.6),
+  fontWeight: z.number().int().default(700),
+  color: z.string().default('#ffffff'),
+  backgroundColor: z.string().default('rgba(0, 0, 0, 0.62)'),
+  outlineColor: z.string().default('rgba(0, 0, 0, 0.9)'),
+  position: z.enum(['bottom', 'center', 'top']).default('bottom'),
+  /** Distance from the nearest edge, percent of composition height. */
+  safeAreaPercent: z.number().min(0).default(8),
+  maxWidthPercent: z.number().min(10).max(100).default(78),
+  paddingPercent: z.number().min(0).default(1.1),
+  borderRadiusPx: z.number().min(0).default(10),
+  lineHeight: z.number().positive().default(1.25),
+  uppercase: z.boolean().default(false),
+  /** Frames spent fading a cue in and out. 0 disables the fade. */
+  fadeFrames: z.number().int().min(0).default(3),
+});
+export type SubtitleStyle = z.infer<typeof SubtitleStyleSchema>;
+
+export const SubtitleCueSchema = z.object({
+  text: z.string().min(1),
+  startFrame: z.number().int().min(0),
+  durationInFrames: z.number().int().positive(),
+  /** Which scene produced this cue, for debugging and future editing. */
+  sceneId: z.string(),
+});
+export type SubtitleCue = z.infer<typeof SubtitleCueSchema>;
+
+export const SubtitlesSchema = z.object({
+  style: SubtitleStyleSchema.default({}),
+  cues: z.array(SubtitleCueSchema).default([]),
+});
+export type Subtitles = z.infer<typeof SubtitlesSchema>;
+
+/** Convenience for callers that want the defaults without parsing. */
+export const DEFAULT_SUBTITLE_STYLE: SubtitleStyle = SubtitleStyleSchema.parse({});
+
 /** One flat track list. Music and SFX slot in later with no schema change. */
 export const AudioClipSchema = z.object({
   role: z.enum(['narration', 'music', 'sfx']),
@@ -75,5 +123,7 @@ export const TimelineSchema = z.object({
   background: z.string().default('#000000'),
   scenes: z.array(TimelineSceneSchema).min(1),
   audio: z.array(AudioClipSchema).default([]),
+  /** Optional, so timelines compiled before subtitles existed still parse. */
+  subtitles: SubtitlesSchema.optional(),
 });
 export type Timeline = z.infer<typeof TimelineSchema>;

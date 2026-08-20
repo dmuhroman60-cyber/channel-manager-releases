@@ -1,17 +1,26 @@
 import type {
   AudioClip,
   ScenePlan,
+  SubtitleStyle,
   Timeline,
   TimelineOverlay,
   TimelineScene,
   TimelineVisual,
+  WordTiming,
 } from '@avp/core';
-import { TimelineSchema, secondsToFrames } from '@avp/core';
+import { SubtitleStyleSchema, TimelineSchema, secondsToFrames } from '@avp/core';
+import type { SceneNarration, SubtitleOptions } from './subtitles.js';
+import { buildSubtitleCues } from './subtitles.js';
 
 export interface CompileInput {
   plan: ScenePlan;
   /** Measured narration durations, keyed by scene id. */
-  narration: Array<{ sceneId: string; src: string; durationSec: number }>;
+  narration: Array<{
+    sceneId: string;
+    src: string;
+    durationSec: number;
+    wordTimings?: WordTiming[];
+  }>;
   /** Resolved assets, keyed by scene id. */
   visuals: Array<{ sceneId: string; visual: TimelineVisual }>;
   options?: CompileOptions;
@@ -25,6 +34,11 @@ export interface CompileOptions {
   background?: string;
   /** Breathing room appended after each narration clip, in seconds. */
   scenePaddingSec?: number;
+  /** Subtitles are on by default; styling is data, not code. */
+  subtitles?: SubtitleOptions & {
+    enabled?: boolean;
+    style?: Partial<SubtitleStyle>;
+  };
 }
 
 const DEFAULTS = {
@@ -51,6 +65,7 @@ export function compileTimeline(input: CompileInput): Timeline {
 
   const scenes: TimelineScene[] = [];
   const audio: AudioClip[] = [];
+  const narrationForSubtitles: SceneNarration[] = [];
   let cursor = 0;
 
   for (const planned of input.plan.scenes) {
@@ -93,8 +108,18 @@ export function compileTimeline(input: CompileInput): Timeline {
       volume: 1,
     });
 
+    narrationForSubtitles.push({
+      sceneId: planned.id,
+      text: planned.narration,
+      startSec: startFrame / fps,
+      durationSec: clip.durationSec,
+      ...(clip.wordTimings?.length ? { wordTimings: clip.wordTimings } : {}),
+    });
+
     cursor = startFrame + durationInFrames;
   }
+
+  const subtitles = compileSubtitles(narrationForSubtitles, fps, options.subtitles);
 
   return TimelineSchema.parse({
     version: 1,
@@ -107,7 +132,23 @@ export function compileTimeline(input: CompileInput): Timeline {
     background: options.background,
     scenes,
     audio,
+    ...(subtitles ? { subtitles } : {}),
   } satisfies Partial<Timeline>);
+}
+
+function compileSubtitles(
+  narration: SceneNarration[],
+  fps: number,
+  options: CompileOptions['subtitles'],
+): Timeline['subtitles'] {
+  if (options?.enabled === false) return undefined;
+
+  const { enabled: _enabled, style, ...cueOptions } = options ?? {};
+
+  return {
+    style: SubtitleStyleSchema.parse(style ?? {}),
+    cues: buildSubtitleCues(narration, fps, cueOptions),
+  };
 }
 
 function compileOverlays(

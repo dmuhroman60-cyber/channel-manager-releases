@@ -1,5 +1,5 @@
 import type { SynthesizeRequest, SynthesizedSpeech, TtsProvider } from '@avp/core';
-import { estimateSpeechDuration } from '@avp/core';
+import { estimateSpeechDuration, estimateWordTimings } from '@avp/core';
 import { pcm16ToWav } from './wav.js';
 
 /**
@@ -23,6 +23,7 @@ export class SilentTtsProvider implements TtsProvider {
       data: pcm16ToWav(pcm, this.sampleRate),
       extension: 'wav',
       durationSec,
+      wordTimings: estimateWordTimings(request.text, durationSec),
     };
   }
 }

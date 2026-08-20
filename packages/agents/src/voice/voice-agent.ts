@@ -1,4 +1,4 @@
-import type { AssetStore, ScenePlan, TtsProvider } from '@avp/core';
+import type { AssetStore, ScenePlan, TtsProvider, WordTiming } from '@avp/core';
 
 export interface NarrationClip {
   sceneId: string;
@@ -6,6 +6,8 @@ export interface NarrationClip {
   src: string;
   /** Measured duration of the synthesized audio, in seconds. */
   durationSec: number;
+  /** Present when the TTS provider reports alignment; drives subtitle timing. */
+  wordTimings?: WordTiming[];
 }
 
 /**
@@ -29,7 +31,12 @@ export class VoiceAgent {
         `audio/${scene.id}.${speech.extension}`,
         speech.data,
       );
-      clips.push({ sceneId: scene.id, src: stored.src, durationSec: speech.durationSec });
+      clips.push({
+        sceneId: scene.id,
+        src: stored.src,
+        durationSec: speech.durationSec,
+        ...(speech.wordTimings?.length ? { wordTimings: speech.wordTimings } : {}),
+      });
     }
 
     return clips;

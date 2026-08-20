@@ -11,4 +11,6 @@ export interface StoredAsset {
 export interface AssetStore {
   putBytes(key: string, data: Uint8Array): Promise<StoredAsset>;
   putFile(key: string, sourcePath: string): Promise<StoredAsset>;
+  /** Downloads a remote asset into the store. */
+  putRemote(key: string, url: string): Promise<StoredAsset>;
 }

@@ -1,0 +1,42 @@
+{
+  "page": 1,
+  "per_page": 15,
+  "total_results": 812,
+  "videos": [
+    {
+      "id": 1001,
+      "width": 1080,
+      "height": 1920,
+      "duration": 12,
+      "url": "https://www.pexels.com/video/portrait-clip-1001/",
+      "user": { "name": "Portrait Person", "url": "https://www.pexels.com/@portrait" },
+      "video_files": [
+        { "id": 1, "quality": "hd", "file_type": "video/mp4", "width": 1080, "height": 1920, "link": "https://cdn.example/portrait.mp4" }
+      ]
+    },
+    {
+      "id": 1002,
+      "width": 3840,
+      "height": 2160,
+      "duration": 2,
+      "url": "https://www.pexels.com/video/too-short-1002/",
+      "user": { "name": "Brief Bob" },
+      "video_files": [
+        { "id": 2, "quality": "uhd", "file_type": "video/mp4", "width": 3840, "height": 2160, "link": "https://cdn.example/short.mp4" }
+      ]
+    },
+    {
+      "id": 1003,
+      "width": 1920,
+      "height": 1080,
+      "duration": 9,
+      "url": "https://www.pexels.com/video/tractor-field-1003/",
+      "user": { "name": "Ada Farmer", "url": "https://www.pexels.com/@ada" },
+      "video_files": [
+        { "id": 3, "quality": "sd", "file_type": "video/mp4", "width": 640, "height": 360, "link": "https://cdn.example/tractor-360.mp4" },
+        { "id": 4, "quality": "hd", "file_type": "video/mp4", "width": 1920, "height": 1080, "link": "https://cdn.example/tractor-1080.mp4" },
+        { "id": 5, "quality": "uhd", "file_type": "video/mp4", "width": 3840, "height": 2160, "link": "https://cdn.example/tractor-2160.mp4" }
+      ]
+    }
+  ]
+}

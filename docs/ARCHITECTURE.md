@@ -27,8 +27,9 @@ This split is what makes the later features additive rather than rewrites:
 
 | Feature | Where it lands |
 |---|---|
-| Pexels / AI images | a new `VisualProvider`; compiler and renderer untouched |
-| Subtitles | Voice Agent returns word timings → new overlay kind |
+| Pexels *(done)* | a new `VisualProvider`, registered first; compiler untouched |
+| Subtitles *(done)* | Voice Agent returns word timings → `Timeline.subtitles` |
+| AI images | another `VisualProvider` |
 | Music, SFX | new entries in `Timeline.audio` (`role` already supports them) |
 | Research Agent | a stage before the Director that enriches the script |
 | QC Agent | a stage after the render that reads the `Timeline` |
@@ -55,8 +56,8 @@ owns the two schemas and the five ports every external system is reached through
 | Port | Today | Later |
 |---|---|---|
 | `LlmProvider` | OpenAI | any chat model |
-| `TtsProvider` | ElevenLabs, Silent | Azure, Play.ht |
-| `VisualProvider` | local library, generated cards | Pexels, DALL·E, motion graphics |
+| `TtsProvider` | ElevenLabs (with word timings), Silent | Azure, Play.ht |
+| `VisualProvider` | Pexels video, local library, generated cards | DALL·E, motion graphics |
 | `AssetStore` | local filesystem | S3 |
 | `VideoRenderer` | Remotion | Remotion Lambda |
 
@@ -89,6 +90,25 @@ render path stays exercisable in CI forever.
 - `transition.type`: `none | crossfade | fade_to_black`
 - durations are **seconds**; `estimatedDuration` is only a hint
 
+### Visual resolution
+
+Providers are asked in order and the first non-null answer wins:
+
+```
+pexels-video  (stock_video only)  →  local-library  →  generated-card (always answers)
+```
+
+A provider only *finds* an asset. Ingestion belongs to the `AssetStore`, which is
+why `ResolvedVisual` carries a `downloadUrl` rather than having providers write
+into the job directory. Remote clips are downloaded, never hot-linked: a render
+must not depend on a third party staying up, and the same job directory has to be
+re-renderable later.
+
+Failure policy is deliberate. A rejected API key throws, because that is a
+misconfiguration an operator must see. A rate limit, an outage or a query with no
+usable result returns null and the chain continues — one bad query should never
+fail a video.
+
 ### Timeline — what Remotion renders
 
 ```jsonc
@@ -108,7 +128,12 @@ render path stays exercisable in CI forever.
     "narration": "In 1892, ..."
   }],
   "audio": [{ "role": "narration", "src": "audio/scene_001.wav",
-              "startFrame": 0, "durationInFrames": 185, "volume": 1 }]
+              "startFrame": 0, "durationInFrames": 185, "volume": 1 }],
+  "subtitles": {
+    "style": { "position": "bottom", "fontSizePercent": 4.6, "...": "..." },
+    "cues": [{ "text": "In 1892, a blacksmith in Iowa bolted a",
+               "startFrame": 0, "durationInFrames": 79, "sceneId": "scene_001" }]
+  }
 }
 ```
 
@@ -121,8 +146,29 @@ Differences that matter:
 - `audio` is one flat list with a `role`, so music and SFX need no schema change
 - `src` is either an absolute URL or a path relative to the job's public
   directory — which is how local files become S3 URLs later
+- `visual.sourceDurationSec` lets the renderer loop a clip that is shorter than
+  its scene, instead of freezing on the last frame
+- `subtitles` is optional, so timelines compiled before it existed still parse
 
 Both schemas are zod schemas in `@avp/core` and carry a `version` field.
+
+## Subtitles
+
+Cues are built in `@avp/timeline`, not by an agent — it is arithmetic, not a
+judgement call. They are anchored to the **measured narration audio**:
+
+- when the TTS provider reports word alignment (ElevenLabs `with-timestamps`),
+  cues sit on real spoken timings
+- otherwise the measured clip duration is divided across the words, weighted by
+  word length
+
+Either way the cue *boundaries* are real; only the split inside a clip is ever an
+estimate. Cues break at ~42 characters, at sentence ends, and at a 5-second
+ceiling, and are guaranteed never to overlap.
+
+Styling lives in `timeline.subtitles.style` rather than in the React components,
+so restyling is a data change and a per-channel preset needs no code. Sizes are
+percentages of composition height, so a style holds at any resolution.
 
 ## Render mechanics
 
@@ -153,7 +199,8 @@ isolation while debugging.
 | Phase | Scope | Status |
 |---|---|---|
 | 1 | script → plan → TTS → local visuals → timeline → MP4, via CLI | **done** |
-| 2 | Pexels provider, subtitles from TTS word timings, music and SFX | next |
+| 2a | Pexels stock video + burned-in subtitles | **done** |
+| 2b | Music beds and sound effects | next |
 | 3 | AI image generation, motion graphics, Research and QC agents | |
 | 4 | Next.js UI, Postgres, BullMQ, S3 — the pipeline becomes a job | |
 | 5 | Editor Agent: natural-language commands → ScenePlan patch → recompile | |

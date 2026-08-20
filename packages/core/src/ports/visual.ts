@@ -5,8 +5,15 @@ export interface ResolvedVisual {
   kind: VisualKind;
   /** Absolute path of a local file to be ingested by the AssetStore. */
   filePath?: string;
-  /** Already-hosted asset; used as-is. */
+  /** Already-hosted asset; referenced as-is, never downloaded. */
   url?: string;
+  /**
+   * Remote asset the AssetStore should fetch and store locally. Providers find
+   * assets; they never write to the job directory themselves.
+   */
+  downloadUrl?: string;
+  /** Length of the source clip, when known. Lets short videos be looped. */
+  sourceDurationSec?: number;
   text?: string;
   palette?: [string, string];
   credit?: string;

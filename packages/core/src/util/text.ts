@@ -45,3 +45,27 @@ export function keywords(text: string, limit = 5): string[] {
 export function slugify(text: string): string {
   return text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60);
 }
+
+/**
+ * Spreads a known clip duration across its words, weighted by word length.
+ * Used when a TTS provider reports no word-level timings: the cue boundaries are
+ * still anchored to the real audio length, only the split inside it is estimated.
+ */
+export function estimateWordTimings(
+  text: string,
+  durationSec: number,
+): Array<{ word: string; startSec: number; endSec: number }> {
+  const words = text.trim().split(/\s+/).filter(Boolean);
+  if (words.length === 0 || durationSec <= 0) return [];
+
+  // A short word still takes time to say, hence the constant term.
+  const weights = words.map((word) => word.length + 2);
+  const total = weights.reduce((sum, weight) => sum + weight, 0);
+
+  let cursor = 0;
+  return words.map((word, index) => {
+    const startSec = cursor;
+    cursor += (weights[index]! / total) * durationSec;
+    return { word, startSec, endSec: index === words.length - 1 ? durationSec : cursor };
+  });
+}

@@ -31,6 +31,7 @@ async function main(): Promise<void> {
     assetLibraryDir: join(REPO_ROOT, 'assets', 'library'),
     outputPath,
     dryRun: args.dryRun,
+    subtitles: args.subtitles,
     log: (message) => process.stdout.write(`${message}\n`),
   });
 
