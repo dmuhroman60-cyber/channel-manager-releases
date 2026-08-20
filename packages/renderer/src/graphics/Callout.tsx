@@ -77,11 +77,18 @@ export const Callout: React.FC<{
         </g>
       </svg>
 
-      <AbsoluteFill
+      <div
         style={{
-          alignItems: 'center',
-          justifyContent: 'flex-end',
-          paddingBottom: '20%',
+          // Anchored under the annotation rather than pinned to the frame: a
+          // callout that points at one thing should be labelled next to it.
+          // (Percentage padding would resolve against width, not height.)
+          position: 'absolute',
+          left: 0,
+          right: 0,
+          top: `${yPercent}%`,
+          marginTop: px(12),
+          display: 'flex',
+          justifyContent: 'center',
           opacity: interpolate(frame, [14, 26], [0, 1], {
             extrapolateLeft: 'clamp',
             extrapolateRight: 'clamp',
@@ -102,7 +109,7 @@ export const Callout: React.FC<{
         >
           {text}
         </div>
-      </AbsoluteFill>
+      </div>
     </AbsoluteFill>
   );
 };

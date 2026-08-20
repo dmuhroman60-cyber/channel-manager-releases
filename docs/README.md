@@ -76,6 +76,30 @@ Attribution is stored on every clip in `timeline.json` as
 `scenes[].visual.credit`. Pexels asks that you credit the photographer if you
 publish the video — the data is there, but nothing renders it on screen yet.
 
+## Using the real LLM Director
+
+With `OPENAI_API_KEY` set, the Director Agent becomes the LLM and writes the
+scene plan - scenes, segments, camera moves, graphics and search queries. Without
+it, the offline heuristic Director applies the same rules deterministically.
+
+```bash
+cp .env.example .env          # then fill in OPENAI_API_KEY
+npm run generate -- --script examples/script.txt --dry-run
+```
+
+The log names which Director ran: `planning scenes with director:llm` or
+`director:heuristic`. Inspect `out/jobs/<timestamp>/scene-plan.json` to see the
+editorial decisions before spending a render on them.
+
+**The plan's narration is what gets spoken.** The Director is instructed to
+reproduce the script word for word, and the plan is checked against the script
+afterwards; if it paraphrases, the run warns with the coverage percentage rather
+than silently changing what the video says.
+
+Note on `.env` precedence: a variable already exported in your shell wins over
+the file, but an *empty* one does not - so a stale `export OPENAI_API_KEY=` will
+not silently mask your key.
+
 ## Editorial style
 
 Seven styles ship: `documentary`, `cinematic`, `energetic`, `educational`,
