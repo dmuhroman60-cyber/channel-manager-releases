@@ -5,12 +5,16 @@ import type {
   ScenePlan,
   TimelineVisual,
   VisualProvider,
+  VisualRequest,
 } from '@avp/core';
 
 export interface SceneVisual {
   sceneId: string;
   visual: TimelineVisual;
   providerName: string;
+  /** Absent for the scene's base visual; set for a segment's own visual. */
+  segmentIndex?: number;
+  slot?: 'primary' | 'secondary';
 }
 
 const DEFAULT_EXTENSION: Record<string, string> = {
@@ -19,9 +23,12 @@ const DEFAULT_EXTENSION: Record<string, string> = {
 };
 
 /**
- * Resolves each scene's visual *request* into a concrete asset by asking each
- * registered provider in order. Adding Pexels or an image generator later means
- * prepending a provider here; nothing downstream changes.
+ * Resolves every visual a plan refers to - the scene's base visual plus any that
+ * individual segments name - by asking each registered provider in order.
+ *
+ * Identical requests are resolved once and shared. A scene that cuts back and
+ * forth between two images asks for the same query several times, and neither a
+ * stock API nor the disk should see that twice.
  */
 export class VisualAgent {
   readonly name = 'visual';
@@ -33,47 +40,80 @@ export class VisualAgent {
 
   async resolve(plan: ScenePlan): Promise<SceneVisual[]> {
     const resolved: SceneVisual[] = [];
+    const cache = new Map<string, { visual: TimelineVisual; providerName: string }>();
 
     for (const scene of plan.scenes) {
-      let found: SceneVisual | null = null;
+      resolved.push({
+        sceneId: scene.id,
+        ...(await this.resolveRequest(scene.visual, scene.id, scene.id, cache)),
+      });
 
-      for (const provider of this.providers) {
-        if (!provider.supports(scene.visual.type)) continue;
+      for (const [index, segment] of scene.segments.entries()) {
+        const suffix = `${scene.id}_s${String(index + 1).padStart(2, '0')}`;
 
-        const candidate = await provider.find(scene.visual);
-        if (!candidate) continue;
+        if (segment.visual) {
+          resolved.push({
+            sceneId: scene.id,
+            segmentIndex: index,
+            slot: 'primary',
+            ...(await this.resolveRequest(segment.visual, scene.id, suffix, cache)),
+          });
+        }
 
-        const src = await this.ingest(scene.id, candidate);
-
-        found = {
-          sceneId: scene.id,
-          providerName: provider.name,
-          visual: {
-            kind: candidate.kind,
-            fit: 'cover',
-            ...(src ? { src } : {}),
-            ...(candidate.sourceDurationSec
-              ? { sourceDurationSec: candidate.sourceDurationSec }
-              : {}),
-            ...(candidate.text ? { text: candidate.text } : {}),
-            ...(candidate.palette ? { palette: candidate.palette } : {}),
-            ...(candidate.credit ? { credit: candidate.credit } : {}),
-          },
-        };
-        break;
+        if (segment.secondaryVisual) {
+          resolved.push({
+            sceneId: scene.id,
+            segmentIndex: index,
+            slot: 'secondary',
+            ...(await this.resolveRequest(segment.secondaryVisual, scene.id, `${suffix}_b`, cache)),
+          });
+        }
       }
-
-      if (!found) {
-        throw new Error(
-          `No visual provider could resolve ${scene.id} (query: "${scene.visual.query}"). ` +
-            'Register a fallback provider such as GeneratedCardVisualProvider.',
-        );
-      }
-
-      resolved.push(found);
     }
 
     return resolved;
+  }
+
+  private async resolveRequest(
+    request: VisualRequest,
+    sceneId: string,
+    assetKey: string,
+    cache: Map<string, { visual: TimelineVisual; providerName: string }>,
+  ): Promise<{ visual: TimelineVisual; providerName: string }> {
+    const cacheKey = `${request.type}:${request.query}:${request.text ?? ''}`;
+    const cached = cache.get(cacheKey);
+    if (cached) return cached;
+
+    for (const provider of this.providers) {
+      if (!provider.supports(request.type)) continue;
+
+      const candidate = await provider.find(request);
+      if (!candidate) continue;
+
+      const src = await this.ingest(assetKey, candidate);
+      const entry = {
+        providerName: provider.name,
+        visual: {
+          kind: candidate.kind,
+          fit: 'cover' as const,
+          ...(src ? { src } : {}),
+          ...(candidate.sourceDurationSec
+            ? { sourceDurationSec: candidate.sourceDurationSec }
+            : {}),
+          ...(candidate.text ? { text: candidate.text } : {}),
+          ...(candidate.palette ? { palette: candidate.palette } : {}),
+          ...(candidate.credit ? { credit: candidate.credit } : {}),
+        },
+      };
+
+      cache.set(cacheKey, entry);
+      return entry;
+    }
+
+    throw new Error(
+      `No visual provider could resolve ${sceneId} (query: "${request.query}"). ` +
+        'Register a fallback provider such as GeneratedCardVisualProvider.',
+    );
   }
 
   /**
@@ -81,14 +121,14 @@ export class VisualAgent {
    * are downloaded rather than hot-linked, so a render never depends on a third
    * party staying up.
    */
-  private async ingest(sceneId: string, candidate: ResolvedVisual): Promise<string | undefined> {
+  private async ingest(assetKey: string, candidate: ResolvedVisual): Promise<string | undefined> {
     if (candidate.filePath) {
-      const key = `visuals/${sceneId}${extname(candidate.filePath)}`;
+      const key = `visuals/${assetKey}${extname(candidate.filePath)}`;
       return (await this.assets.putFile(key, candidate.filePath)).src;
     }
 
     if (candidate.downloadUrl) {
-      const key = `visuals/${sceneId}${extensionFor(candidate)}`;
+      const key = `visuals/${assetKey}${extensionFor(candidate)}`;
       return (await this.assets.putRemote(key, candidate.downloadUrl)).src;
     }
 

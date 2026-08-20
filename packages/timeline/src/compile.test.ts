@@ -7,22 +7,27 @@ import { compileTimeline } from './compile.js';
 const PLAN: ScenePlan = {
   version: 1,
   title: 'Tractors',
+  style: 'historical',
   scenes: [
     {
       id: 'scene_001',
       narration: 'A blacksmith bolted an engine onto a thresher.',
       visual: { type: 'stock_video', query: 'blacksmith workshop' },
-      animation: { type: 'slow_zoom_in', intensity: 0.08 },
+      animation: { type: 'slow_zoom_in', intensity: 0.08, easing: 'ease_out' },
       transition: { type: 'none', duration: 0 },
       overlays: [],
+      segments: [],
+      emphasis: [],
     },
     {
       id: 'scene_002',
       narration: 'Horses set the limit.',
       visual: { type: 'stock_image', query: 'working horses' },
-      animation: { type: 'pan_right', intensity: 0.1 },
+      animation: { type: 'pan_right', intensity: 0.1, easing: 'ease_out' },
       transition: { type: 'crossfade', duration: 0.5 },
       overlays: [{ type: 'lower_third', text: 'Iowa, 1892', start: 0.5, duration: 2 }],
+      segments: [],
+      emphasis: [],
     },
   ],
 };
@@ -135,4 +140,34 @@ test('rejects a plan whose narration was never synthesized', () => {
       }),
     /Missing narration audio for scene_002/,
   );
+});
+
+test('the editorial style is resolved into the timeline', () => {
+  const timeline = compile();
+
+  assert.equal(timeline.style?.id, 'historical');
+  assert.equal(timeline.style?.palette.accent, '#d9a441');
+  // Subtitles inherit the video's look rather than carrying their own defaults.
+  assert.equal(timeline.subtitles?.style.fontFamily, timeline.style?.fonts.body);
+});
+
+test('every scene compiles to at least one shot', () => {
+  for (const scene of compile().scenes) {
+    assert.ok(scene.segments.length >= 1, `${scene.id} has no segments`);
+    assert.equal(scene.segments[0]?.startFrame, scene.startFrame);
+
+    const last = scene.segments[scene.segments.length - 1]!;
+    assert.equal(
+      last.startFrame + last.durationInFrames,
+      scene.startFrame + scene.durationInFrames,
+      `${scene.id} segments do not fill the scene`,
+    );
+  }
+});
+
+test('an overridden style changes the compiled tokens', () => {
+  const timeline = compile({ style: 'news' });
+
+  assert.equal(timeline.style?.id, 'news');
+  assert.equal(timeline.style?.defaultTransition, 'wipe_left');
 });

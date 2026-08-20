@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { EditorialStyleIdSchema } from '@avp/core';
 import { runPipeline } from '@avp/pipeline';
 import { parseArgs, USAGE } from './args.js';
 
@@ -19,6 +20,8 @@ async function main(): Promise<void> {
   const script = args.text ?? (await readFile(resolve(args.script!), 'utf8'));
   if (!script.trim()) throw new Error('The script is empty.');
 
+  const style = args.style ? EditorialStyleIdSchema.parse(args.style) : undefined;
+
   const jobId = new Date().toISOString().replace(/[:.]/g, '-');
   const outputPath = resolve(args.out ?? join(REPO_ROOT, 'out', `${jobId}.mp4`));
 
@@ -27,6 +30,7 @@ async function main(): Promise<void> {
     script,
     ...(args.title ? { title: args.title } : {}),
     ...(args.duration ? { targetDurationSec: args.duration } : {}),
+    ...(style ? { style } : {}),
     workDir: join(REPO_ROOT, 'out', 'jobs', jobId),
     assetLibraryDir: join(REPO_ROOT, 'assets', 'library'),
     outputPath,

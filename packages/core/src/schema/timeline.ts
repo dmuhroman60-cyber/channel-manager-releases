@@ -1,5 +1,15 @@
 import { z } from 'zod';
-import { AnimationSchema, TransitionTypeSchema } from './scene-plan.js';
+import {
+  GraphicSchema,
+  LayoutTypeSchema,
+  MotionSchema,
+  ResolvedStyleSchema,
+  TransitionTypeSchema,
+  TreatmentSchema,
+} from './editorial.js';
+
+/** Kept as an alias so existing imports of `AnimationSchema` still work. */
+const AnimationSchema = MotionSchema;
 
 /**
  * The Timeline is the *technical* document: fully resolved, frame-accurate and
@@ -38,6 +48,36 @@ export const TimelineOverlaySchema = z.object({
 });
 export type TimelineOverlay = z.infer<typeof TimelineOverlaySchema>;
 
+export const TimelineTransitionSchema = z.object({
+  type: TransitionTypeSchema,
+  durationInFrames: z.number().int().min(0),
+});
+export type TimelineTransition = z.infer<typeof TimelineTransitionSchema>;
+
+/**
+ * One shot: a resolved visual, a camera move, a layout and optionally a graphic,
+ * pinned to absolute frames.
+ *
+ * This is where "one scene equals one visual" stops being true. A ten-second
+ * narration scene can hold five segments, and the renderer simply draws them in
+ * order - it makes no decisions of its own.
+ */
+export const TimelineSegmentSchema = z.object({
+  id: z.string(),
+  /** Absolute, in frames, from the start of the composition. */
+  startFrame: z.number().int().min(0),
+  durationInFrames: z.number().int().positive(),
+  visual: TimelineVisualSchema,
+  secondaryVisual: TimelineVisualSchema.optional(),
+  layout: LayoutTypeSchema.default('full'),
+  motion: MotionSchema,
+  graphic: GraphicSchema.optional(),
+  treatment: TreatmentSchema,
+  /** Cut into this segment. Segment 0 inherits the scene's transition. */
+  transitionIn: TimelineTransitionSchema,
+});
+export type TimelineSegment = z.infer<typeof TimelineSegmentSchema>;
+
 export const TimelineSceneSchema = z.object({
   id: z.string(),
   /** Back-reference into the ScenePlan, so edits can round-trip. */
@@ -46,10 +86,12 @@ export const TimelineSceneSchema = z.object({
   durationInFrames: z.number().int().positive(),
   visual: TimelineVisualSchema,
   animation: AnimationSchema,
-  transitionIn: z.object({
-    type: TransitionTypeSchema,
-    durationInFrames: z.number().int().min(0),
-  }),
+  transitionIn: TimelineTransitionSchema,
+  /**
+   * The scene's shots. Always at least one after compilation; a phase-1 timeline
+   * with no segments still parses and renders from `visual` + `animation`.
+   */
+  segments: z.array(TimelineSegmentSchema).default([]),
   overlays: z.array(TimelineOverlaySchema).default([]),
   /** Kept for debugging and for future subtitle generation. */
   narration: z.string().default(''),
@@ -109,6 +151,13 @@ export const AudioClipSchema = z.object({
   startFrame: z.number().int().min(0),
   durationInFrames: z.number().int().positive(),
   volume: z.number().min(0).max(1).default(1),
+  /**
+   * Volume keyframes relative to the clip start, for ducking under a sound
+   * effect or an emphasis beat. Empty means a constant `volume`.
+   */
+  volumeEnvelope: z
+    .array(z.object({ frame: z.number().int().min(0), volume: z.number().min(0).max(1) }))
+    .default([]),
 });
 export type AudioClip = z.infer<typeof AudioClipSchema>;
 
@@ -125,5 +174,7 @@ export const TimelineSchema = z.object({
   audio: z.array(AudioClipSchema).default([]),
   /** Optional, so timelines compiled before subtitles existed still parse. */
   subtitles: SubtitlesSchema.optional(),
+  /** Resolved design tokens, so a render never needs the preset table. */
+  style: ResolvedStyleSchema.optional(),
 });
 export type Timeline = z.infer<typeof TimelineSchema>;

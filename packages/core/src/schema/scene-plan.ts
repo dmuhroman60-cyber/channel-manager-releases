@@ -1,4 +1,19 @@
 import { z } from 'zod';
+import {
+  EditorialStyleIdSchema,
+  GraphicSchema,
+  LayoutTypeSchema,
+  MotionSchema,
+  MotionTypeSchema,
+  TransitionTypeSchema,
+  TreatmentSchema,
+} from './editorial.js';
+
+export {
+  MotionTypeSchema as AnimationTypeSchema,
+  TransitionTypeSchema,
+} from './editorial.js';
+export type { MotionType as AnimationType, TransitionType } from './editorial.js';
 
 /**
  * The ScenePlan is the *creative* document. It is what the Director Agent (an LLM)
@@ -29,26 +44,9 @@ export const VisualRequestSchema = z.object({
 });
 export type VisualRequest = z.infer<typeof VisualRequestSchema>;
 
-export const AnimationTypeSchema = z.enum([
-  'none',
-  'slow_zoom_in',
-  'slow_zoom_out',
-  'pan_left',
-  'pan_right',
-  'pan_up',
-  'pan_down',
-]);
-export type AnimationType = z.infer<typeof AnimationTypeSchema>;
-
-export const AnimationSchema = z.object({
-  type: AnimationTypeSchema.default('slow_zoom_in'),
-  /** 0 = still, 1 = extreme. Sensible range for documentary pacing is 0.05-0.15. */
-  intensity: z.number().min(0).max(1).default(0.08),
-});
+/** The scene's base camera move. An alias of `Motion`, kept for compatibility. */
+export const AnimationSchema = MotionSchema;
 export type Animation = z.infer<typeof AnimationSchema>;
-
-export const TransitionTypeSchema = z.enum(['none', 'crossfade', 'fade_to_black']);
-export type TransitionType = z.infer<typeof TransitionTypeSchema>;
 
 export const TransitionSchema = z.object({
   type: TransitionTypeSchema.default('crossfade'),
@@ -66,6 +64,31 @@ export const OverlaySchema = z.object({
 });
 export type Overlay = z.infer<typeof OverlaySchema>;
 
+/**
+ * One shot inside a scene.
+ *
+ * Times are seconds relative to the scene and are measured against the
+ * Director's `estimatedDuration`. Because the real length only exists once the
+ * narration has been synthesized, the compiler rescales every segment onto the
+ * measured audio - the LLM supplies proportions, not truth.
+ *
+ * Omitting `visual` reuses the scene's base visual, which is how a punch-in on
+ * the *same* footage is expressed.
+ */
+export const PlannedSegmentSchema = z.object({
+  start: z.number().min(0),
+  duration: z.number().positive(),
+  visual: VisualRequestSchema.optional(),
+  motion: MotionSchema.default({}),
+  layout: LayoutTypeSchema.default('full'),
+  /** Second visual for split screen / picture-in-picture / blurred backdrop. */
+  secondaryVisual: VisualRequestSchema.optional(),
+  graphic: GraphicSchema.optional(),
+  treatment: TreatmentSchema.partial().optional(),
+  transition: TransitionSchema.optional(),
+});
+export type PlannedSegment = z.infer<typeof PlannedSegmentSchema>;
+
 export const PlannedSceneSchema = z.object({
   id: z.string().min(1),
   /** The words the voice-over reads during this scene. */
@@ -76,12 +99,21 @@ export const PlannedSceneSchema = z.object({
   animation: AnimationSchema.default({}),
   transition: TransitionSchema.default({}),
   overlays: z.array(OverlaySchema).default([]),
+  /**
+   * The editorial breakdown. Empty means the scene is one uninterrupted shot,
+   * which is exactly what phase-1 plans described.
+   */
+  segments: z.array(PlannedSegmentSchema).default([]),
+  /** Phrases worth emphasising on screen. */
+  emphasis: z.array(z.string()).default([]),
 });
 export type PlannedScene = z.infer<typeof PlannedSceneSchema>;
 
 export const ScenePlanSchema = z.object({
   version: z.literal(1).default(1),
   title: z.string().min(1).default('Untitled'),
+  /** Chosen by the Director; the compiler turns it into concrete design tokens. */
+  style: EditorialStyleIdSchema.default('historical'),
   scenes: z.array(PlannedSceneSchema).min(1),
 });
 export type ScenePlan = z.infer<typeof ScenePlanSchema>;

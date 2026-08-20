@@ -4,6 +4,7 @@ export interface CliArgs {
   out?: string;
   title?: string;
   duration?: number;
+  style?: string;
   dryRun: boolean;
   subtitles: boolean;
   help: boolean;
@@ -37,6 +38,9 @@ export function parseArgs(argv: string[]): CliArgs {
       case '--title':
         args.title = argv[++i];
         break;
+      case '--style':
+        args.style = argv[++i];
+        break;
       case '--duration': {
         const value = Number.parseFloat(argv[++i] ?? '');
         if (Number.isFinite(value)) args.duration = value;
@@ -58,6 +62,8 @@ Options:
   --out <path>       Output MP4 (default: out/<timestamp>.mp4)
   --title <string>   Override the video title
   --duration <sec>   Soft target length, passed to the Director Agent
+  --style <name>     documentary | cinematic | energetic | educational |
+                     historical (default) | news | minimal
   --dry-run          Plan, narrate and compile the timeline, but do not render
   --no-subtitles     Do not generate or burn in subtitles
   -h, --help         Show this message

@@ -1,5 +1,7 @@
+export * from './schema/editorial.js';
 export * from './schema/scene-plan.js';
 export * from './schema/timeline.js';
+export * from './style/presets.js';
 export * from './ports/llm.js';
 export * from './ports/tts.js';
 export * from './ports/visual.js';

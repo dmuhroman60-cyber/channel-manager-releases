@@ -2,15 +2,25 @@ In 1892, a blacksmith in Iowa bolted a gasoline engine onto a grain thresher and
 changed farming forever.
 
 Before that machine, a single family could work perhaps forty acres. Horses set
-the limit. They needed feeding, resting, and a third of the harvest went to keep
-them alive through winter.
+the limit. They needed feeding, resting, and a third of the harvest went straight
+back into keeping them alive through winter.
 
-The tractor removed that ceiling overnight. By 1950, one farmer could handle four
-hundred acres alone, and the American countryside began to empty out.
+The tractor removed that ceiling. Output climbed from forty acres to four hundred
+acres inside two generations.
+
+By 1950, one farmer could handle four hundred acres alone, and the American
+countryside began to empty out. In 1900, roughly 40 percent of the workforce
+lived on a farm. Today it is under two percent.
 
 What replaced those workers was not just an engine. It was a whole system:
 standardised parts, cheap fuel, and credit that let an ordinary family borrow
 against next year's harvest.
 
-That system is still running today. And it is about to be rewritten again, this
-time by machines that steer themselves.
+Every part of that system had to arrive at once. A tractor without spare parts is
+scrap metal by the second season.
+
+That system is still running today. The machines are larger, the margins thinner,
+and the labour almost invisible.
+
+And it is about to be rewritten again, this time by machines that steer
+themselves, decide when to plant, and never ask for a wage.

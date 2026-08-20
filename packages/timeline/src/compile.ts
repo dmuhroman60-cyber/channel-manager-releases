@@ -1,5 +1,6 @@
 import type {
   AudioClip,
+  EditorialStyleId,
   ScenePlan,
   SubtitleStyle,
   Timeline,
@@ -8,9 +9,15 @@ import type {
   TimelineVisual,
   WordTiming,
 } from '@avp/core';
-import { SubtitleStyleSchema, TimelineSchema, secondsToFrames } from '@avp/core';
+import {
+  SubtitleStyleSchema,
+  TimelineSchema,
+  resolveStyle,
+  secondsToFrames,
+} from '@avp/core';
 import type { SceneNarration, SubtitleOptions } from './subtitles.js';
 import { buildSubtitleCues } from './subtitles.js';
+import { compileSceneSegments } from './segments.js';
 
 export interface CompileInput {
   plan: ScenePlan;
@@ -21,8 +28,16 @@ export interface CompileInput {
     durationSec: number;
     wordTimings?: WordTiming[];
   }>;
-  /** Resolved assets, keyed by scene id. */
-  visuals: Array<{ sceneId: string; visual: TimelineVisual }>;
+  /**
+   * Resolved assets. An entry with no `segmentIndex` is the scene's base visual;
+   * entries with one belong to that segment.
+   */
+  visuals: Array<{
+    sceneId: string;
+    visual: TimelineVisual;
+    segmentIndex?: number;
+    slot?: 'primary' | 'secondary';
+  }>;
   options?: CompileOptions;
 }
 
@@ -34,6 +49,8 @@ export interface CompileOptions {
   background?: string;
   /** Breathing room appended after each narration clip, in seconds. */
   scenePaddingSec?: number;
+  /** Overrides the style the Director chose. */
+  style?: EditorialStyleId;
   /** Subtitles are on by default; styling is data, not code. */
   subtitles?: SubtitleOptions & {
     enabled?: boolean;
@@ -60,8 +77,14 @@ export function compileTimeline(input: CompileInput): Timeline {
   const options = { ...DEFAULTS, ...input.options };
   const { fps } = options;
 
+  const style = resolveStyle(options.style ?? input.plan.style);
+
   const narrationBySceneId = new Map(input.narration.map((clip) => [clip.sceneId, clip]));
-  const visualBySceneId = new Map(input.visuals.map((entry) => [entry.sceneId, entry.visual]));
+  const visualBySceneId = new Map(
+    input.visuals
+      .filter((entry) => entry.segmentIndex === undefined)
+      .map((entry) => [entry.sceneId, entry.visual]),
+  );
 
   const scenes: TimelineScene[] = [];
   const audio: AudioClip[] = [];
@@ -85,6 +108,11 @@ export function compileTimeline(input: CompileInput): Timeline {
       durationInFrames,
     );
 
+    const sceneTransition = {
+      type: planned.transition.duration > 0 ? planned.transition.type : ('none' as const),
+      durationInFrames: planned.transition.duration > 0 ? transitionInFrames : 0,
+    };
+
     scenes.push({
       id: planned.id,
       sourceSceneId: planned.id,
@@ -92,10 +120,18 @@ export function compileTimeline(input: CompileInput): Timeline {
       durationInFrames,
       visual,
       animation: planned.animation,
-      transitionIn: {
-        type: planned.transition.duration > 0 ? planned.transition.type : 'none',
-        durationInFrames: planned.transition.duration > 0 ? transitionInFrames : 0,
-      },
+      transitionIn: sceneTransition,
+      segments: compileSceneSegments({
+        scene: planned,
+        sceneStartFrame: startFrame,
+        sceneDurationInFrames: durationInFrames,
+        fps,
+        style,
+        baseVisual: visual,
+        segmentVisuals: collectSegmentVisuals(input.visuals, planned.id, 'primary'),
+        secondaryVisuals: collectSegmentVisuals(input.visuals, planned.id, 'secondary'),
+        sceneTransition,
+      }),
       overlays: compileOverlays(planned.overlays, startFrame, durationInFrames, fps),
       narration: planned.narration,
     });
@@ -106,6 +142,7 @@ export function compileTimeline(input: CompileInput): Timeline {
       startFrame,
       durationInFrames: secondsToFrames(clip.durationSec, fps),
       volume: 1,
+      volumeEnvelope: [],
     });
 
     narrationForSubtitles.push({
@@ -119,7 +156,7 @@ export function compileTimeline(input: CompileInput): Timeline {
     cursor = startFrame + durationInFrames;
   }
 
-  const subtitles = compileSubtitles(narrationForSubtitles, fps, options.subtitles);
+  const subtitles = compileSubtitles(narrationForSubtitles, fps, options.subtitles, style);
 
   return TimelineSchema.parse({
     version: 1,
@@ -133,20 +170,44 @@ export function compileTimeline(input: CompileInput): Timeline {
     scenes,
     audio,
     ...(subtitles ? { subtitles } : {}),
+    style,
   } satisfies Partial<Timeline>);
+}
+
+function collectSegmentVisuals(
+  visuals: CompileInput['visuals'],
+  sceneId: string,
+  slot: 'primary' | 'secondary',
+): Map<number, TimelineVisual> {
+  const map = new Map<number, TimelineVisual>();
+
+  for (const entry of visuals) {
+    if (entry.sceneId !== sceneId || entry.segmentIndex === undefined) continue;
+    if ((entry.slot ?? 'primary') !== slot) continue;
+    map.set(entry.segmentIndex, entry.visual);
+  }
+
+  return map;
 }
 
 function compileSubtitles(
   narration: SceneNarration[],
   fps: number,
   options: CompileOptions['subtitles'],
+  editorial: ReturnType<typeof resolveStyle>,
 ): Timeline['subtitles'] {
   if (options?.enabled === false) return undefined;
 
-  const { enabled: _enabled, style, ...cueOptions } = options ?? {};
+  const { enabled: _enabled, style: override, ...cueOptions } = options ?? {};
 
   return {
-    style: SubtitleStyleSchema.parse(style ?? {}),
+    style: SubtitleStyleSchema.parse({
+      // Subtitles inherit the video's look, and an explicit override still wins.
+      fontFamily: editorial.fonts.body,
+      color: editorial.palette.ink,
+      backgroundColor: editorial.palette.scrim,
+      ...override,
+    } satisfies Partial<SubtitleStyle>),
     cues: buildSubtitleCues(narration, fps, cueOptions),
   };
 }

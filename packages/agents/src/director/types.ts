@@ -1,10 +1,12 @@
-import type { ScenePlan } from '@avp/core';
+import type { EditorialStyleId, ScenePlan } from '@avp/core';
 
 export interface DirectorInput {
   script: string;
   title?: string;
   /** Soft target for the finished video, in seconds. */
   targetDurationSec?: number;
+  /** Forces an editorial style instead of letting the Director choose. */
+  style?: EditorialStyleId;
 }
 
 /**

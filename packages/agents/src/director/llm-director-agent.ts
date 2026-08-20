@@ -16,7 +16,8 @@ export class LlmDirectorAgent implements DirectorAgent {
       temperature: 0.4,
     });
 
-    return normalizeSceneIds(input.title ? { ...plan, title: input.title } : plan);
+    const withTitle = input.title ? { ...plan, title: input.title } : plan;
+    return normalizeSceneIds(input.style ? { ...withTitle, style: input.style } : withTitle);
   }
 }
 

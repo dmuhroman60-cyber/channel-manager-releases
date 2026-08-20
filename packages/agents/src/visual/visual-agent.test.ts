@@ -48,14 +48,17 @@ function stubProvider(
 const PLAN: ScenePlan = {
   version: 1,
   title: 'Test',
+  style: 'historical',
   scenes: [
     {
       id: 'scene_001',
       narration: 'A tractor crosses a field.',
       visual: { type: 'stock_video', query: 'tractor field' },
-      animation: { type: 'slow_zoom_in', intensity: 0.08 },
+      animation: { type: 'slow_zoom_in', intensity: 0.08, easing: 'ease_out' },
       transition: { type: 'none', duration: 0 },
       overlays: [],
+      segments: [],
+      emphasis: [],
     },
   ],
 };

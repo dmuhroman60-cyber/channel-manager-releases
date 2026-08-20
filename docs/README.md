@@ -1,10 +1,14 @@
 # AI video platform — MVP
 
-Turns a plain-text narration script into a rendered MP4 with burned-in subtitles:
+Turns a plain-text narration script into an edited MP4 - stock footage, motion
+graphics, camera moves and burned-in subtitles:
 
 ```
 script → LLM scene plan → narration (TTS) → stock footage → timeline JSON → Remotion → MP4
 ```
+
+A scene is not one shot. The Director breaks each scene into segments, and adds a
+motion graphic only where the narration contains something a graphic can show.
 
 Read [`ARCHITECTURE.md`](./ARCHITECTURE.md) for the design. This page is how to run it.
 
@@ -31,7 +35,7 @@ npm run generate -- --text "Your narration here." --out out/test.mp4
 ```
 
 Options: `--script <path>`, `--text <string>`, `--out <path>`, `--title <string>`,
-`--duration <seconds>`, `--dry-run`, `--no-subtitles`.
+`--duration <seconds>`, `--style <name>`, `--dry-run`, `--no-subtitles`.
 
 Each run writes `out/jobs/<timestamp>/` containing `scene-plan.json`,
 `timeline.json` and the generated `public/` assets.
@@ -71,6 +75,43 @@ throws, because that is a misconfiguration you want to see.
 Attribution is stored on every clip in `timeline.json` as
 `scenes[].visual.credit`. Pexels asks that you credit the photographer if you
 publish the video — the data is there, but nothing renders it on screen yet.
+
+## Editorial style
+
+Seven styles ship: `documentary`, `cinematic`, `energetic`, `educational`,
+`historical`, `news`, `minimal`. The project default is **historical** - a warm
+archival palette, a serif display face, slow camera and visible grain.
+
+A style sets palette, typography, `motionScale`, grain, vignette, default
+transition and `maxShotSec`. That last one is the anti-slideshow rule: no shot
+runs longer than the style allows, so the frame changes every few seconds by
+construction.
+
+```bash
+npm run generate -- --script examples/script.txt --style cinematic
+```
+
+## Motion graphics, and when they appear
+
+A graphic appears only when the sentence contains something a graphic can *show*.
+At most one per scene, never the same type twice running, and never as the opening
+frame of a scene.
+
+| Narration contains | Component |
+|---|---|
+| a percentage or proportion | `ProgressBar` |
+| a number with a unit ("four hundred acres") | `StatCard` |
+| two figures compared ("from forty to four hundred") | `Comparison` (split screen) |
+| a named person | `LowerThird` |
+| a named place | `LocationCard` |
+| a year opening a sentence | `SectionCard` |
+| the opening of the video | `TitleCard` |
+| a line carrying the argument | `KineticText` |
+| a sequence of dated events | `TimelineGraphic` |
+| something to point at | `Callout` |
+
+Spelled-out numbers count: "four hundred acres" and "a third of the harvest" are
+parsed, not just digits.
 
 ## Subtitles
 
@@ -119,6 +160,19 @@ Regenerate the gradients with:
 npm run assets:samples
 ```
 
+## Remotion agent skills
+
+The renderer follows the official Remotion agent skills. They are pinned in
+`skills-lock.json` but not committed; restore them with:
+
+```bash
+npx skills add remotion-dev/skills
+```
+
+The guidance they encode and the three packages deliberately *not* adopted
+(`@remotion/transitions`, `@remotion/effects`, `@remotion/google-fonts`) are
+explained in `ARCHITECTURE.md`.
+
 ## Typecheck and tests
 
 ```bash
@@ -146,7 +200,7 @@ packages/core        schemas (ScenePlan, Timeline) + ports. No I/O.
 packages/providers   adapters: OpenAI, ElevenLabs, Pexels, local library, local storage
 packages/agents      Director, Voice, Visual
 packages/timeline    compileTimeline(): plan + assets -> Timeline, subtitle cues
-packages/renderer    Remotion composition + render driver
+packages/renderer    Remotion component library + render driver
 packages/pipeline    stage orchestration
 apps/cli             command-line entry point
 ```

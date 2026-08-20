@@ -1,6 +1,6 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
-import type { ScenePlan, Timeline } from '@avp/core';
+import type { EditorialStyleId, ScenePlan, Timeline } from '@avp/core';
 import { formatTimecode } from '@avp/core';
 import { VisualAgent, VoiceAgent } from '@avp/agents';
 import { compileTimeline } from '@avp/timeline';
@@ -25,6 +25,8 @@ export interface RunPipelineOptions {
   dryRun?: boolean;
   /** Subtitles are burned in by default. */
   subtitles?: boolean;
+  /** Overrides the editorial style the Director would choose. */
+  style?: EditorialStyleId;
   env?: NodeJS.ProcessEnv;
   log?: (message: string) => void;
 }
@@ -63,10 +65,11 @@ export async function runPipeline(options: RunPipelineOptions): Promise<RunPipel
     script: options.script,
     ...(options.title ? { title: options.title } : {}),
     ...(options.targetDurationSec ? { targetDurationSec: options.targetDurationSec } : {}),
+    ...(options.style ? { style: options.style } : {}),
   });
   const planPath = join(jobDir, 'scene-plan.json');
   await writeFile(planPath, JSON.stringify(plan, null, 2));
-  log(`      ${plan.scenes.length} scenes: "${plan.title}"`);
+  log(`      ${plan.scenes.length} scenes, ${plan.style} style: "${plan.title}"`);
 
   // 2. Voice Agent: narration audio (its measured length drives all timing)
   const tts = createTts(env, (message) => log(`      warning: ${message}`));
@@ -92,12 +95,15 @@ export async function runPipeline(options: RunPipelineOptions): Promise<RunPipel
       width: config.width,
       height: config.height,
       subtitles: { enabled: options.subtitles !== false },
+      ...(options.style ? { style: options.style } : {}),
     },
   });
   const timelinePath = join(jobDir, 'timeline.json');
   await writeFile(timelinePath, JSON.stringify(timeline, null, 2));
+  const segments = timeline.scenes.flatMap((scene) => scene.segments);
   log(
-    `      ${timeline.scenes.length} scenes, ` +
+    `      ${timeline.scenes.length} scenes, ${segments.length} shots, ` +
+      `${segments.filter((segment) => segment.graphic).length} graphics, ` +
       `${timeline.subtitles?.cues.length ?? 0} subtitle cues, ` +
       `${formatTimecode(timeline.durationInFrames / timeline.fps)} total`,
   );

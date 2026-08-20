@@ -5,3 +5,9 @@ out/
 *.log
 .DS_Store
 packages/renderer/public/
+
+# Vendored agent skills. `skills-lock.json` pins source and hash, so these are
+# restored with `npx skills add remotion-dev/skills` - 3.4MB of third-party docs
+# does not belong in the product repo.
+.agents/skills/
+.claude/skills/

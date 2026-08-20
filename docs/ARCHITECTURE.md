@@ -29,6 +29,7 @@ This split is what makes the later features additive rather than rewrites:
 |---|---|
 | Pexels *(done)* | a new `VisualProvider`, registered first; compiler untouched |
 | Subtitles *(done)* | Voice Agent returns word timings → `Timeline.subtitles` |
+| Editorial segments *(done)* | `scene.segments`; the renderer gained a layer, nothing was replaced |
 | AI images | another `VisualProvider` |
 | Music, SFX | new entries in `Timeline.audio` (`role` already supports them) |
 | Research Agent | a stage before the Director that enriches the script |
@@ -169,6 +170,94 @@ ceiling, and are guaranteed never to overlap.
 Styling lives in `timeline.subtitles.style` rather than in the React components,
 so restyling is a data change and a per-channel preset needs no code. Sizes are
 percentages of composition height, so a style holds at any resolution.
+
+## The editorial layer
+
+A scene is no longer one visual. `PlannedScene.segments` describes the shots
+inside it, and the compiler turns them into `TimelineScene.segments`: contiguous,
+frame-accurate, gap-free.
+
+### Why segment times are rescaled
+
+The Director writes segment times in seconds against its own `estimatedDuration`,
+because the real length does not exist until the narration has been synthesized.
+The compiler rescales every segment onto the measured audio and then forces the
+result to be contiguous and to fill the scene exactly. Gaps and overlaps in the
+plan are absorbed rather than rejected - an LLM will produce both, and neither
+should fail a render.
+
+So the division of labour holds: **the plan supplies proportions, the compiler
+supplies truth.**
+
+### The vocabulary
+
+`packages/core/src/schema/editorial.ts` is shared by both documents, so the
+Director, the compiler and the renderer cannot drift apart:
+
+| Concept | Values |
+|---|---|
+| `motion` | none, push_in, punch_in, pull_out, pan_*, parallax, drift, reframe |
+| `layout` | full, split_screen, picture_in_picture, blur_background |
+| `graphic` | statistic, comparison, lower_third, title_card, section_card, callout, kinetic_text, progress_bar, timeline, location |
+| `transition` | none, crossfade, fade_to_black, dip_to_white, wipe_*, slide_left, whip_pan |
+| `treatment` | grain, vignette, shake, speed - all defaulting to off |
+
+Every treatment defaults to off. An effect has to be asked for, which is what
+stops the output drifting into busywork.
+
+### Editorial style system
+
+A style is a set of defaults, not a set of effects: palette, type, `motionScale`,
+grain, vignette, default transition and `maxShotSec`. The Director picks one of
+seven; the compiler resolves it into concrete tokens and writes them into
+`Timeline.style`, so a render never needs the preset table. The project default
+is `historical`.
+
+`maxShotSec` is the anti-slideshow rule: it is a property of the timeline that the
+Director must break scenes down to satisfy, not something sprinkled on afterwards.
+
+### Why graphics are justified, not decorative
+
+Both Directors follow the same rules: a graphic appears only when the sentence
+contains something a graphic can *show* - a percentage, a quantity, a comparison,
+a name, a place, a chapter. At most one content graphic per scene, never the same
+type twice running, and never as the opening frame of a scene.
+
+The heuristic Director implements these as detectors in
+`packages/agents/src/director/editorial.ts`, each returning the reason it fired.
+That keeps the no-API-key path producing a video of the same *shape* as the LLM
+path, which is what makes the renderer testable during development.
+
+## Renderer architecture
+
+```
+MainVideo                     interprets the timeline; makes no decisions
+ ├─ SceneLayer                owns the cut into the scene
+ │   └─ SegmentLayer          one shot
+ │       ├─ Layout            FullFrame | SplitScreen | PictureInPicture | BlurBackground
+ │       │   └─ KenBurns      the camera move
+ │       │       └─ Clip      VideoClip | ImageClip | AnimatedBackground
+ │       └─ Graphic           ten motion-graphic components
+ ├─ Vignette + FilmGrain      composition-wide, from the style
+ ├─ SubtitleTrack             above the treatment, so it is never dimmed
+ └─ Audio                     with volume-envelope support
+```
+
+Adding a motion graphic is a schema variant plus a case in `Graphic.tsx`. The
+compiler and the scene layer never learn about it.
+
+### Three dependencies deliberately not taken
+
+- **`@remotion/transitions`** - `TransitionSeries` shortens the composition by
+  each transition's length. Narration is pinned to absolute frames, so that would
+  make the Timeline stop describing the video it renders. Transitions are
+  interpolated in `transitions.ts` instead.
+- **`@remotion/effects`** - needs WebGL and `setChromiumOpenGlRenderer('angle')`.
+  The Remotion skill's own order of preference puts HTML and CSS first: grain is
+  an SVG `feTurbulence` shifted per frame with Remotion's deterministic
+  `random()`, and the vignette is a radial gradient.
+- **`@remotion/google-fonts`** - fetches from a CDN at render time. System font
+  stacks keep renders deterministic and offline.
 
 ## Render mechanics
 
