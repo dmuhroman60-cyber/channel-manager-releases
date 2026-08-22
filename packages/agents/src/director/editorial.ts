@@ -18,7 +18,11 @@ import {
 
 const UNIT_NOUNS =
   'acres?|farms?|workers?|people|men|women|miles?|kilometres?|years?|hours?|days?|' +
-  'dollars?|tons?|tonnes?|horses?|machines?|families|factories|households?';
+  'dollars?|tons?|tonnes?|horses?|machines?|families|factories|households?|' +
+  // Physical measurements and institutional counts, so the detector is not
+  // limited to one subject domain.
+  'feet|foot|inches|inch|metres?|meters?|beds?|patients?|rooms?|' +
+  'nights?|weeks?|months?|pages?|volumes?';
 
 const PLACE_STOP_WORDS = new Set([
   'the', 'a', 'an', 'that', 'this', 'these', 'those', 'his', 'her', 'their', 'its',
